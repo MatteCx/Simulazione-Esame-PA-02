@@ -7,6 +7,10 @@ class Model:
         self._graph = nx.Graph()
         self._genres = DAO.get_all_genres()
         self._index = {}
+        self._max_per_album = 0
+        self._max_duration_ms = 0
+        self.total_duration = 0
+        self.optimum_playlist = []
 
     def get_genres(self):
         return self._genres
@@ -51,4 +55,22 @@ class Model:
 
     def find_optimal_playlist(self, start_track_id: int, max_duration_min: float, max_per_album: int):
         # TODO
-        pass
+        start_track = self._index[start_track_id]
+        insieme = list(nx.node_connected_component(self._graph, start_track) - {start_track})
+        for el in insieme:
+            print(el)
+        self._max_duration_ms = max_duration_min * 60000
+        self._max_per_album = max_per_album
+        self.recursive(None, [start_track], insieme, max_duration_min, max_per_album)
+
+    def recursive(self, point, ps, tot_set, cd):
+        if not point:
+            pass
+        elif cd + point.milliseconds > self._max_per_album:
+            if len(ps) > len(self.optimum_playlist) or (len(ps) == len(self.optimum_playlist) and cd > self.total_duration):
+                self.optimum_playlist = ps
+                self.total_duration = cd
+            return
+        for track in tot_set:
+            if
+
