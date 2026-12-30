@@ -1,5 +1,6 @@
 import networkx as nx
 from database.dao import DAO
+from model.track import Track
 
 
 class Model:
@@ -11,6 +12,8 @@ class Model:
         self._max_duration_ms = 0
         self.total_duration = 0
         self.optimum_playlist = []
+        self.insieme = []
+        self.counter = {}
 
     def get_genres(self):
         return self._genres
@@ -56,21 +59,24 @@ class Model:
     def find_optimal_playlist(self, start_track_id: int, max_duration_min: float, max_per_album: int):
         # TODO
         start_track = self._index[start_track_id]
-        insieme = list(nx.node_connected_component(self._graph, start_track) - {start_track})
-        for el in insieme:
-            print(el)
+        self.insieme = list(nx.node_connected_component(self._graph, start_track) - {start_track})
         self._max_duration_ms = max_duration_min * 60000
         self._max_per_album = max_per_album
-        self.recursive(None, [start_track], insieme, max_duration_min, max_per_album)
+        for track in self.insieme:
+            if track.album_id not in self.counter:
+                self.counter[track.album_id] = 0
+        self.counter[start_track.album_id] += 1
+        self.recursion(0, [start_track], start_track.milliseconds)
 
-    def recursive(self, point, ps, tot_set, cd):
-        if not point:
-            pass
-        elif cd + point.milliseconds > self._max_per_album:
-            if len(ps) > len(self.optimum_playlist) or (len(ps) == len(self.optimum_playlist) and cd > self.total_duration):
-                self.optimum_playlist = ps
-                self.total_duration = cd
-            return
-        for track in tot_set:
-            if
-
+    def recursion(self, index, ps, cd):
+        if len(ps) > len(self.optimum_playlist) or (len(ps) == len(self.optimum_playlist) and cd > self.total_duration):
+            self.optimum_playlist = ps.copy()
+            self.total_duration = cd
+        for i in range(index, len(self.insieme)):
+            track = self.insieme[i]
+            self.counter[int(track.album_id)] += 1
+            ps.append(track)
+            if self.counter[int(track.album_id)] <= self._max_per_album and (cd + track.milliseconds) < self._max_duration_ms:
+                self.recursion(i + 1, ps, cd + track.milliseconds)
+            self.counter[int(track.album_id)] -= 1
+            ps.pop()
